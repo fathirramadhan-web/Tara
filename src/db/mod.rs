@@ -484,6 +484,18 @@ impl Database {
                 steps: vec![
                     TestStep {
                         id: Uuid::new_v4().to_string(),
+                        name: "Continue as Guest to enter catalog".into(),
+                        action: StepAction::Tap {
+                            strategy: LocatorStrategy::AccessibilityId,
+                            selector: "Continue as Guest".into(),
+                        },
+                        disabled: false,
+                        continue_on_fail: false,
+                        screenshot_after: false,
+                        timeout_ms: None,
+                    },
+                    TestStep {
+                        id: Uuid::new_v4().to_string(),
                         name: "Type product search term".into(),
                         action: StepAction::TypeText {
                             strategy: LocatorStrategy::RepoRef,
