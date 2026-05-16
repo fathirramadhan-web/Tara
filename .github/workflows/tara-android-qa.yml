@@ -1,0 +1,31 @@
+name: TARA Android QA
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  rust-and-frontend-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Run Rust Tests
+        run: cargo test
+      - name: Run TARA Headless Smoke Suite
+        run: cargo run -- run --profile profile-virtual-sim --parallel 2 --junit reports/junit.xml --html reports/report.html --allure reports/allure.json
+      - name: Upload QA Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tara-qa-reports
+          path: reports/

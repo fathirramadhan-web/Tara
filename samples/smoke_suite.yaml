@@ -1,0 +1,52 @@
+suite_name: ShopTara Guest Checkout Flow
+description: Sample YAML suite importable into TARA Visual Builder
+app_package: com.tara.shopdemo
+app_activity: com.tara.shopdemo.MainActivity
+test_cases:
+  - name: Guest Catalog & Checkout Smoke
+    description: Navigates as guest, adds item to cart, and checks WebView context
+    priority: high
+    tags:
+      - smoke
+      - guest
+      - hybrid
+    retry_count: 1
+    timeout_ms: 45000
+    steps:
+      - id: s1
+        name: Continue as Guest
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Continue as Guest
+      - id: s2
+        name: Add item to cart
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Add To Cart
+      - id: s3
+        name: Assert cart equals 1
+        action:
+          type: assert_text_equals
+          strategy: id
+          selector: com.tara.shopdemo:id/badge_cart
+          expected: "1"
+      - id: s4
+        name: Proceed to Checkout
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Proceed to Checkout
+      - id: s5
+        name: Switch to WebView
+        action:
+          type: switch_context
+          context_name: WEBVIEW_com.tara.shopdemo
+      - id: s6
+        name: Verify Checkout Heading
+        action:
+          type: assert_text_contains
+          strategy: css_selector
+          selector: h1.checkout-title
+          expected: Checkout
