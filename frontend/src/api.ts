@@ -19,9 +19,14 @@ import type {
 } from './types';
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const hasBody = init?.body !== undefined && init?.body !== null;
+  const headers: Record<string, string> = {
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    ...((init?.headers as Record<string, string>) || {}),
+  };
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
     ...init,
+    headers,
   });
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;

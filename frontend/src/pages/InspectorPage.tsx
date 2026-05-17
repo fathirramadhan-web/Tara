@@ -79,7 +79,13 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
     try {
       const snap = await api.inspectorSnapshot(sid);
       setSnapshot(snap);
-      setSelectedNode(snap.parsed.root.children[0]?.children[0] ?? snap.parsed.root);
+      const initialNode = snap.parsed.root.children[0]?.children[0] ?? snap.parsed.root;
+      setSelectedNode(initialNode);
+      setLocatorMatchCount(null);
+      if (initialNode.candidates[0]) {
+        setTestStrategy(initialNode.candidates[0].strategy);
+        setTestSelector(initialNode.candidates[0].selector);
+      }
     } finally {
       setBusy(false);
     }
@@ -104,11 +110,19 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
   }
 
   async function closeSession() {
-    if (!sessionId) return;
-    await api.closeInspectorSession(sessionId);
-    setSessionId(null);
-    setSnapshot(null);
-    setSelectedNode(null);
+    const sid = sessionId;
+    if (!sid) return;
+    setBusy(true);
+    try {
+      await api.closeInspectorSession(sid);
+    } catch {
+    } finally {
+      setSessionId(null);
+      setSnapshot(null);
+      setSelectedNode(null);
+      setLocatorMatchCount(null);
+      setBusy(false);
+    }
   }
 
   async function appendRecordedStep(name: string, action: TestCase['steps'][number]['action']) {
@@ -193,7 +207,11 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
   }
 
   async function runTestLocator() {
-    if (!sessionId || !testSelector.trim()) return;
+    if (!sessionId) return;
+    if (!testSelector.trim()) {
+      setNotice('Enter a locator selector or click "Load in Tester"');
+      return;
+    }
     const res = await api.inspectorTestLocator(sessionId, testStrategy, testSelector.trim());
     setLocatorMatchCount(res.count);
   }

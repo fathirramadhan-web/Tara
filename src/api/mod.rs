@@ -776,11 +776,11 @@ async fn start_inspector_session(
 async fn close_inspector_session(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> TaraResult<StatusCode> {
+) -> TaraResult<Json<Value>> {
     if let Some(driver) = state.inspector_sessions.lock().await.remove(&id) {
         let _ = driver.quit().await;
     }
-    Ok(StatusCode::NO_CONTENT)
+    Ok(Json(json!({ "ok": true })))
 }
 
 #[derive(Serialize)]

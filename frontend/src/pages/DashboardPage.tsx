@@ -61,25 +61,35 @@ export function DashboardPage({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Overall Pass Rate"
-          value={`${passRate.toFixed(1)}%`}
-          sub={`${analytics?.total_runs ?? 0} total runs recorded`}
+          value={analytics ? `${passRate.toFixed(1)}%` : '--'}
+          sub={analytics ? `${analytics.total_runs} total runs recorded` : 'Loading metrics...'}
           icon={<CheckCircle2 className="h-5 w-5 text-emerald-400" />}
         />
         <StatCard
           label="Test Assets"
-          value={`${analytics?.total_cases ?? 0} Cases`}
-          sub={`${analytics?.total_suites ?? 0} suites • ${analytics?.total_locators ?? 0} shared locators`}
+          value={analytics ? `${analytics.total_cases} Cases` : '--'}
+          sub={
+            analytics
+              ? `${analytics.total_suites} suites • ${analytics.total_locators} shared locators`
+              : 'Loading workspace assets...'
+          }
           icon={<Layers className="h-5 w-5 text-indigo-400" />}
         />
         <StatCard
           label="Avg Run Duration"
-          value={`${analytics?.avg_duration_ms ?? 0} ms`}
+          value={analytics ? `${analytics.avg_duration_ms} ms` : '--'}
           sub="Async Tokio parallel runner"
           icon={<Clock className="h-5 w-5 text-amber-400" />}
         />
         <StatCard
           label="Engine Readiness"
-          value={doctor?.ready_for_local_appium ? 'Appium + Sim' : 'Simulator Ready'}
+          value={
+            doctor
+              ? doctor.ready_for_local_appium
+                ? 'Appium + Sim'
+                : 'Simulator Ready'
+              : '--'
+          }
           sub={
             doctor?.ready_for_local_appium
               ? 'Local Appium 2 & ADB active'
