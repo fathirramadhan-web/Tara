@@ -122,6 +122,8 @@ impl AppiumServerManager {
         &self,
         id: &str,
         custom_appium_bin: Option<String>,
+        android_home: Option<String>,
+        adb_path: Option<String>,
         tx: broadcast::Sender<LiveEvent>,
     ) -> TaraResult<AppiumServerStatus> {
         let cfg = {
@@ -180,6 +182,20 @@ impl AppiumServerManager {
             c.args(&args);
             c
         };
+        if let Some(sdk) = android_home.filter(|s| !s.trim().is_empty()) {
+            cmd.env("ANDROID_HOME", &sdk);
+            cmd.env("ANDROID_SDK_ROOT", &sdk);
+        }
+        if let Some(adb) = adb_path.filter(|s| !s.trim().is_empty())
+            && let Some(parent) = std::path::Path::new(&adb).parent()
+        {
+            let cur = std::env::var_os("PATH").unwrap_or_default();
+            let mut paths = vec![parent.to_path_buf()];
+            paths.extend(std::env::split_paths(&cur));
+            if let Ok(joined) = std::env::join_paths(paths) {
+                cmd.env("PATH", joined);
+            }
+        }
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
 
         let mut child = cmd

@@ -57,13 +57,20 @@ pub async fn run_doctor(
     checks.push(DoctorCheck {
         name: "ANDROID_HOME".into(),
         ok: android_sdk_ok,
-        version_or_path: android_sdk.unwrap_or_else(|| "Unset".into()),
+        version_or_path: android_sdk.clone().unwrap_or_else(|| "Unset".into()),
         hint: "Set ANDROID_HOME or configure Android SDK path in Settings".into(),
+    });
+
+    let sdk_adb = android_sdk.as_ref().and_then(|sdk| {
+        let exe = if cfg!(windows) { "adb.exe" } else { "adb" };
+        let p = Path::new(sdk).join("platform-tools").join(exe);
+        p.exists().then(|| p.to_string_lossy().to_string())
     });
 
     let adb_bin = custom_adb_path
         .filter(|s| !s.trim().is_empty() && Path::new(s).exists())
         .map(|s| s.to_string())
+        .or(sdk_adb)
         .or_else(resolve_adb_path_sync);
     let adb_ok = adb_bin.is_some();
     checks.push(DoctorCheck {

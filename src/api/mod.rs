@@ -685,9 +685,11 @@ async fn start_appium_server(
     Path(id): Path<String>,
 ) -> TaraResult<Json<AppiumServerStatus>> {
     let custom_appium = state.db.get_setting("appium_path").ok().flatten();
+    let android_home = state.db.get_setting("android_home").ok().flatten();
+    let adb_path = state.db.get_setting("adb_path").ok().flatten();
     let status = state
         .appium_servers
-        .start_server(&id, custom_appium, state.tx.clone())
+        .start_server(&id, custom_appium, android_home, adb_path, state.tx.clone())
         .await?;
     Ok(Json(status))
 }
