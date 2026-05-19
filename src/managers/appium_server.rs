@@ -169,19 +169,11 @@ impl AppiumServerManager {
         if cfg.relaxed_security {
             args.push("--relaxed-security".to_string());
         }
-        if cfg.allow_cors {
+        if cfg.allow_cors && supports_allow_cors(&bin).await {
             args.push("--allow-cors".to_string());
         }
 
-        let mut cmd = if cfg!(windows) && bin.ends_with(".cmd") {
-            let mut c = Command::new("cmd");
-            c.arg("/C").arg(&bin).args(&args);
-            c
-        } else {
-            let mut c = Command::new(&bin);
-            c.args(&args);
-            c
-        };
+        let mut cmd = build_appium_command(&bin, &args);
         if let Some(sdk) = android_home.filter(|s| !s.trim().is_empty()) {
             cmd.env("ANDROID_HOME", &sdk);
             cmd.env("ANDROID_SDK_ROOT", &sdk);
@@ -250,19 +242,28 @@ impl AppiumServerManager {
             });
         }
 
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        let still_running = child.try_wait().ok().flatten().is_none();
+
         let mut guard = self.servers.lock().await;
         let srv = guard
             .get_mut(id)
             .ok_or_else(|| TaraError::NotFound(format!("Appium server {id}")))?;
-        srv.child = Some(child);
+        if still_running {
+            srv.child = Some(child);
+        } else {
+            srv.child = None;
+            srv.pid = None;
+            srv.started_at = None;
+        }
         let logs_vec = srv.logs.lock().await.iter().cloned().collect();
 
         Ok(AppiumServerStatus {
             url: Self::build_url(&srv.config),
             config: srv.config.clone(),
-            running: true,
-            pid,
-            started_at: Some(started_at),
+            running: still_running,
+            pid: if still_running { pid } else { None },
+            started_at: if still_running { Some(started_at) } else { None },
             recent_logs: logs_vec,
         })
     }
@@ -311,6 +312,28 @@ impl AppiumServerManager {
             .await
             .is_ok_and(|r| r.status().is_success())
     }
+}
+
+fn build_appium_command(bin: &str, args: &[String]) -> Command {
+    if cfg!(windows) && bin.ends_with(".cmd") {
+        let mut c = Command::new("cmd");
+        c.arg("/C").arg(bin).args(args);
+        c
+    } else {
+        let mut c = Command::new(bin);
+        c.args(args);
+        c
+    }
+}
+
+async fn supports_allow_cors(bin: &str) -> bool {
+    let args = vec!["server".to_string(), "--help".to_string()];
+    let mut cmd = build_appium_command(bin, &args);
+    let Ok(out) = cmd.output().await else {
+        return false;
+    };
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    stdout.contains("--allow-cors")
 }
 
 async fn push_log(logs: &Arc<Mutex<VecDeque<String>>>, line: &str) {
