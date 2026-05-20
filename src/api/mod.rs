@@ -92,6 +92,8 @@ pub fn build_router(state: AppState) -> Router {
             put(update_execution_profile).delete(delete_execution_profile),
         )
         .route("/devices", get(list_devices))
+        .route("/devices/connect", post(connect_adb_device))
+        .route("/devices/{udid}/disconnect", post(disconnect_adb_device))
         .route("/devices/{udid}/install-apk", post(install_apk_on_device))
         .route("/devices/{udid}/uninstall", post(uninstall_on_device))
         .route("/devices/{udid}/logcat", get(get_logcat))
@@ -525,6 +527,34 @@ async fn list_devices(State(state): State<AppState>) -> Json<Vec<DeviceInfo>> {
 }
 
 #[derive(Deserialize)]
+struct ConnectDeviceReq {
+    #[serde(default)]
+    target: String,
+}
+
+async fn connect_adb_device(
+    State(state): State<AppState>,
+    Json(req): Json<ConnectDeviceReq>,
+) -> TaraResult<Json<Value>> {
+    let trimmed = req.target.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("mumu") {
+        let outputs = state.adb.auto_connect_mumu().await?;
+        Ok(Json(json!({ "ok": true, "outputs": outputs })))
+    } else {
+        let output = state.adb.connect_device(trimmed).await?;
+        Ok(Json(json!({ "ok": true, "outputs": [output] })))
+    }
+}
+
+async fn disconnect_adb_device(
+    State(state): State<AppState>,
+    Path(udid): Path<String>,
+) -> TaraResult<Json<Value>> {
+    let output = state.adb.disconnect_device(&udid).await?;
+    Ok(Json(json!({ "ok": true, "output": output })))
+}
+
+#[derive(Deserialize)]
 struct InstallApkReq {
     apk_id: String,
 }
@@ -721,6 +751,8 @@ struct StartInspectorReq {
     project_id: Option<String>,
     #[serde(default)]
     device_udid: Option<String>,
+    #[serde(default)]
+    attach_only: bool,
 }
 
 #[derive(Serialize)]
@@ -735,9 +767,13 @@ async fn start_inspector_session(
     Json(req): Json<StartInspectorReq>,
 ) -> TaraResult<Json<InspectorSessionInfo>> {
     let profile = state.db.get_execution_profile(&req.execution_profile_id)?;
-    let project = match &req.project_id {
-        Some(pid) => Some(state.db.get_project(pid)?),
-        None => None,
+    let project = if req.attach_only {
+        None
+    } else {
+        match &req.project_id {
+            Some(pid) if !pid.trim().is_empty() => Some(state.db.get_project(pid)?),
+            _ => None,
+        }
     };
     let udid = req
         .device_udid

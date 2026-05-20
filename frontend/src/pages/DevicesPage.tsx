@@ -36,6 +36,7 @@ export function DevicesPage({ devices, onRefreshDevices, appiumLogs, logcatLines
   const [newHost, setNewHost] = useState('127.0.0.1');
   const [newPort, setNewPort] = useState(4725);
   const [newName, setNewName] = useState('Appium Worker #2');
+  const [adbTarget, setAdbTarget] = useState('127.0.0.1:16384');
 
   useEffect(() => {
     void loadAll();
@@ -126,6 +127,43 @@ export function DevicesPage({ devices, onRefreshDevices, appiumLogs, logcatLines
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Scan ADB
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-2.5">
+            <input
+              value={adbTarget}
+              onChange={(e) => setAdbTarget(e.target.value)}
+              placeholder="host:port e.g. 127.0.0.1:16384"
+              className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white"
+            />
+            <button
+              onClick={async () => {
+                try {
+                  const res = await api.connectDevice(adbTarget);
+                  setNotice(res.outputs.join(', ') || 'Connected');
+                  await onRefreshDevices();
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'Connect failed');
+                }
+              }}
+              className="rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-500"
+            >
+              Connect ADB
+            </button>
+            <button
+              onClick={async () => {
+                try {
+                  const res = await api.connectDevice('mumu');
+                  setNotice(res.outputs.join(', ') || 'MuMu connected');
+                  await onRefreshDevices();
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'MuMu connect failed');
+                }
+              }}
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+            >
+              Auto-Connect MuMu
             </button>
           </div>
 

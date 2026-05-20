@@ -35,6 +35,7 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
   const [profileId, setProfileId] = useState('profile-virtual-sim');
   const [deviceUdid, setDeviceUdid] = useState('virtual-pixel-8');
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '');
+  const [attachOnly, setAttachOnly] = useState(true);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<InspectorSnapshotPayload | null>(null);
   const [selectedNode, setSelectedNode] = useState<UiNode | null>(null);
@@ -99,6 +100,7 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
         execution_profile_id: profileId,
         project_id: projectId || undefined,
         device_udid: deviceUdid,
+        attach_only: attachOnly,
       });
       setSessionId(res.session_id);
       await refreshSnapshot(res.session_id);
@@ -255,7 +257,14 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
           </select>
           <select
             value={deviceUdid}
-            onChange={(e) => setDeviceUdid(e.target.value)}
+            onChange={(e) => {
+              const nextUdid = e.target.value;
+              setDeviceUdid(nextUdid);
+              if (!nextUdid.startsWith('virtual-') && profileId === 'profile-virtual-sim') {
+                setProfileId('profile-local-appium');
+                setAttachOnly(true);
+              }
+            }}
             disabled={!!sessionId}
             className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
           >
@@ -265,6 +274,15 @@ export function InspectorPage({ projects, executionProfiles, devices }: Props) {
               </option>
             ))}
           </select>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={attachOnly}
+              disabled={!!sessionId}
+              onChange={(e) => setAttachOnly(e.target.checked)}
+            />
+            Attach Current Screen
+          </label>
           {!sessionId ? (
             <button
               onClick={startSession}

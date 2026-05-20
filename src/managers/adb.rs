@@ -240,6 +240,60 @@ impl AdbManager {
             let _ = child.kill().await;
         }
     }
+
+    pub async fn connect_device(&self, target: &str) -> TaraResult<String> {
+        let trimmed = target.trim();
+        if trimmed.is_empty() {
+            return Err(TaraError::Validation("ADB target address is required".into()));
+        }
+        let out = self.run_adb(&["connect", trimmed]).await?;
+        Ok(String::from_utf8_lossy(&out).trim().to_string())
+    }
+
+    pub async fn disconnect_device(&self, target: &str) -> TaraResult<String> {
+        let out = self.run_adb(&["disconnect", target.trim()]).await?;
+        Ok(String::from_utf8_lossy(&out).trim().to_string())
+    }
+
+    pub async fn auto_connect_mumu(&self) -> TaraResult<Vec<String>> {
+        let mut results = Vec::new();
+        let candidates = [
+            "D:\\Program Files\\Netease\\MuMuPlayer\\nx_main\\MuMuManager.exe",
+            "C:\\Program Files\\Netease\\MuMuPlayer\\nx_main\\MuMuManager.exe",
+            "D:\\Program Files\\Netease\\MuMuPlayerGlobal-12.0\\shell\\MuMuManager.exe",
+            "C:\\Program Files\\Netease\\MuMuPlayerGlobal-12.0\\shell\\MuMuManager.exe",
+        ];
+
+        let mut ports = Vec::new();
+        for mgr in candidates {
+            if Path::new(mgr).exists()
+                && let Ok(out) = Command::new(mgr).args(["info", "-v", "all"]).output().await
+                && out.status.success()
+                && let Ok(val) = serde_json::from_slice::<serde_json::Value>(&out.stdout)
+                && let Some(obj) = val.as_object()
+            {
+                for info in obj.values() {
+                    if info["is_android_started"].as_bool() == Some(true)
+                        && let Some(port) = info["adb_port"].as_u64()
+                    {
+                        let ip = info["adb_host_ip"].as_str().unwrap_or("127.0.0.1");
+                        ports.push(format!("{ip}:{port}"));
+                    }
+                }
+            }
+        }
+
+        if ports.is_empty() {
+            ports.push("127.0.0.1:16384".into());
+        }
+
+        for target in ports {
+            if let Ok(msg) = self.connect_device(&target).await {
+                results.push(msg);
+            }
+        }
+        Ok(results)
+    }
 }
 
 pub fn virtual_devices() -> Vec<DeviceInfo> {

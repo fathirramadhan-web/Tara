@@ -166,11 +166,15 @@ impl AppiumServerManager {
             "--base-path".to_string(),
             cfg.base_path.clone(),
         ];
+        let help_text = read_appium_server_help(&bin).await;
         if cfg.relaxed_security {
             args.push("--relaxed-security".to_string());
         }
-        if cfg.allow_cors && supports_allow_cors(&bin).await {
+        if cfg.allow_cors && help_text.contains("--allow-cors") {
             args.push("--allow-cors".to_string());
+        }
+        if help_text.contains("--log-no-colors") {
+            args.push("--log-no-colors".to_string());
         }
 
         let mut cmd = build_appium_command(&bin, &args);
@@ -326,14 +330,13 @@ fn build_appium_command(bin: &str, args: &[String]) -> Command {
     }
 }
 
-async fn supports_allow_cors(bin: &str) -> bool {
+async fn read_appium_server_help(bin: &str) -> String {
     let args = vec!["server".to_string(), "--help".to_string()];
     let mut cmd = build_appium_command(bin, &args);
     let Ok(out) = cmd.output().await else {
-        return false;
+        return String::new();
     };
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    stdout.contains("--allow-cors")
+    String::from_utf8_lossy(&out.stdout).to_string()
 }
 
 async fn push_log(logs: &Arc<Mutex<VecDeque<String>>>, line: &str) {

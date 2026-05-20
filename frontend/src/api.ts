@@ -118,6 +118,15 @@ export const api = {
     req<void>(`/api/execution-profiles/${id}`, { method: 'DELETE' }),
 
   listDevices: () => req<DeviceInfo[]>('/api/devices'),
+  connectDevice: (target: string) =>
+    req<{ ok: boolean; outputs: string[] }>('/api/devices/connect', {
+      method: 'POST',
+      body: JSON.stringify({ target }),
+    }),
+  disconnectDevice: (udid: string) =>
+    req<{ ok: boolean; output: string }>(`/api/devices/${encodeURIComponent(udid)}/disconnect`, {
+      method: 'POST',
+    }),
   installApk: (udid: string, apkId: string) =>
     req<{ ok: boolean; output: string }>(`/api/devices/${encodeURIComponent(udid)}/install-apk`, {
       method: 'POST',
@@ -163,6 +172,7 @@ export const api = {
     execution_profile_id: string;
     project_id?: string;
     device_udid?: string;
+    attach_only?: boolean;
   }) =>
     req<{ session_id: string; device_udid: string; provider: string }>('/api/inspector/session', {
       method: 'POST',
