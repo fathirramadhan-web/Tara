@@ -161,7 +161,7 @@ fn build_node(node: Node<'_, '_>, parent_xpath: &str, counter: &mut usize) -> Ui
 
     let same_tag_index = node
         .prev_siblings()
-        .filter(|s| s.is_element() && s.tag_name().name() == tag)
+        .filter(|s| s.id() != node.id() && s.is_element() && s.tag_name().name() == tag)
         .count()
         + 1;
     let xpath = if parent_xpath.is_empty() {
@@ -402,6 +402,10 @@ mod tests {
         assert_eq!(snap.total_nodes, 3);
 
         let btn = &snap.root.children[0].children[0];
+        assert_eq!(
+            btn.xpath,
+            "/hierarchy[1]/android.widget.FrameLayout[1]/android.widget.Button[1]"
+        );
         assert_eq!(btn.candidates[0].strategy, LocatorStrategy::AccessibilityId);
         assert_eq!(btn.candidates[0].selector, "Sign In Button");
 
