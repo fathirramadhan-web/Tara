@@ -94,6 +94,10 @@ export function TestBuilderPage({
   const [statusMsg, setStatusMsg] = useState<string>('');
 
   const [newProjName, setNewProjName] = useState('');
+  const [newProjPkg, setNewProjPkg] = useState('app.moneyku.moneyku');
+  const [newProjAct, setNewProjAct] = useState('.MainActivity');
+  const [editProjPkg, setEditProjPkg] = useState('');
+  const [editProjAct, setEditProjAct] = useState('');
   const [newSuiteName, setNewSuiteName] = useState('');
   const [newCaseName, setNewCaseName] = useState('');
 
@@ -110,8 +114,13 @@ export function TestBuilderPage({
 
   useEffect(() => {
     if (!selectedProjectId) return;
+    const proj = projects.find((p) => p.id === selectedProjectId);
+    if (proj) {
+      setEditProjPkg(proj.app_package);
+      setEditProjAct(proj.app_activity);
+    }
     void loadProjectAssets(selectedProjectId);
-  }, [selectedProjectId]);
+  }, [selectedProjectId, projects]);
 
   useEffect(() => {
     if (!selectedSuiteId) {
@@ -161,10 +170,29 @@ export function TestBuilderPage({
 
   async function handleCreateProject() {
     if (!newProjName.trim()) return;
-    const p = await api.createProject({ name: newProjName.trim(), app_package: 'com.example.app', app_activity: '.MainActivity' });
+    const p = await api.createProject({
+      name: newProjName.trim(),
+      app_package: newProjPkg.trim() || 'com.example.app',
+      app_activity: newProjAct.trim() || '.MainActivity',
+    });
     setNewProjName('');
     await onReloadProjects();
     setSelectedProjectId(p.id);
+  }
+
+  async function handleUpdateProjectPackage() {
+    const proj = projects.find((p) => p.id === selectedProjectId);
+    if (!proj) return;
+    await api.updateProject(proj.id, {
+      name: proj.name,
+      description: proj.description,
+      app_package: editProjPkg.trim(),
+      app_activity: editProjAct.trim(),
+      platform: proj.platform,
+    });
+    await onReloadProjects();
+    setStatusMsg('Updated project app package & activity');
+    setTimeout(() => setStatusMsg(''), 2500);
   }
 
   async function handleCreateSuite() {
@@ -335,20 +363,56 @@ export function TestBuilderPage({
               </option>
             ))}
           </select>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
             <input
-              value={newProjName}
-              onChange={(e) => setNewProjName(e.target.value)}
-              placeholder="New project name..."
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+              value={editProjPkg}
+              onChange={(e) => setEditProjPkg(e.target.value)}
+              placeholder="appPackage"
+              className="rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 font-mono text-[11px] text-cyan-300"
             />
-            <button
-              onClick={handleCreateProject}
-              className="rounded-lg bg-slate-800 p-2 text-slate-200 hover:bg-slate-700"
-              title="Create Project"
-            >
-              <FolderPlus className="h-4 w-4" />
-            </button>
+            <input
+              value={editProjAct}
+              onChange={(e) => setEditProjAct(e.target.value)}
+              placeholder="appActivity"
+              className="rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 font-mono text-[11px] text-cyan-300"
+            />
+          </div>
+          <button
+            onClick={handleUpdateProjectPackage}
+            className="mt-1.5 w-full rounded-lg border border-slate-800 bg-slate-950 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
+          >
+            Save App Package/Activity
+          </button>
+          <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-2.5">
+            <div className="flex gap-2">
+              <input
+                value={newProjName}
+                onChange={(e) => setNewProjName(e.target.value)}
+                placeholder="New project name..."
+                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+              />
+              <button
+                onClick={handleCreateProject}
+                className="rounded-lg bg-slate-800 p-2 text-slate-200 hover:bg-slate-700"
+                title="Create Project"
+              >
+                <FolderPlus className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                value={newProjPkg}
+                onChange={(e) => setNewProjPkg(e.target.value)}
+                placeholder="appPackage"
+                className="rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 font-mono text-[10px] text-slate-300"
+              />
+              <input
+                value={newProjAct}
+                onChange={(e) => setNewProjAct(e.target.value)}
+                placeholder="appActivity"
+                className="rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 font-mono text-[10px] text-slate-300"
+              />
+            </div>
           </div>
         </div>
 

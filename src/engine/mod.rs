@@ -590,6 +590,7 @@ impl TestEngine {
             } => {
                 let resolved_text = interpolate_template(text, vars);
                 let el = find_with_fallback(session, locators, strategy, selector, vars).await?;
+                let _ = session.click_element(&el).await;
                 if *clear_first {
                     let _ = session.clear_element(&el).await;
                 }
@@ -611,12 +612,22 @@ impl TestEngine {
             }
             StepAction::ScrollToText { text } => {
                 let target = interpolate_template(text, vars);
-                let ui_sel = format!(
-                    "new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().textContains(\"{}\"))",
-                    target.replace('"', "\\\"")
+                let escaped = target.replace('"', "\\\"");
+                let ui_sel_text = format!(
+                    "new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().textContains(\"{escaped}\"))"
                 );
                 if session
-                    .find_element(&LocatorStrategy::AndroidUiautomator, &ui_sel)
+                    .find_element(&LocatorStrategy::AndroidUiautomator, &ui_sel_text)
+                    .await
+                    .is_ok()
+                {
+                    return Ok(format!("Scrolled to '{target}'"));
+                }
+                let ui_sel_desc = format!(
+                    "new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().descriptionContains(\"{escaped}\"))"
+                );
+                if session
+                    .find_element(&LocatorStrategy::AndroidUiautomator, &ui_sel_desc)
                     .await
                     .is_ok()
                 {
@@ -626,10 +637,17 @@ impl TestEngine {
                     if session
                         .find_element(
                             &LocatorStrategy::AndroidUiautomator,
-                            &format!("new UiSelector().textContains(\"{}\")", target),
+                            &format!("new UiSelector().textContains(\"{escaped}\")"),
                         )
                         .await
                         .is_ok()
+                        || session
+                            .find_element(
+                                &LocatorStrategy::AndroidUiautomator,
+                                &format!("new UiSelector().descriptionContains(\"{escaped}\")"),
+                            )
+                            .await
+                            .is_ok()
                     {
                         return Ok(format!("Scrolled to '{target}'"));
                     }
@@ -772,7 +790,12 @@ impl TestEngine {
             } => {
                 let expected_val = interpolate_template(expected, vars);
                 let el = find_with_fallback(session, locators, strategy, selector, vars).await?;
-                let actual = session.get_element_text(&el).await?;
+                let mut actual = session.get_element_text(&el).await.unwrap_or_default();
+                if actual.is_empty()
+                    && let Ok(Some(desc)) = session.get_element_attribute(&el, "content-desc").await
+                {
+                    actual = desc;
+                }
                 if actual == expected_val {
                     Ok(format!("Assertion passed: text == '{expected_val}'"))
                 } else {
@@ -788,7 +811,12 @@ impl TestEngine {
             } => {
                 let expected_val = interpolate_template(expected, vars);
                 let el = find_with_fallback(session, locators, strategy, selector, vars).await?;
-                let actual = session.get_element_text(&el).await?;
+                let mut actual = session.get_element_text(&el).await.unwrap_or_default();
+                if actual.is_empty()
+                    && let Ok(Some(desc)) = session.get_element_attribute(&el, "content-desc").await
+                {
+                    actual = desc;
+                }
                 if actual.contains(&expected_val) {
                     Ok(format!("Assertion passed: '{actual}' contains '{expected_val}'"))
                 } else {

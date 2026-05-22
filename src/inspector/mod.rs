@@ -305,8 +305,13 @@ fn collect_matches(
                 extract_attr(selector, "resource-id").is_some_and(|v| node.resource_id == v)
             } else if selector.contains("@content-desc=") {
                 extract_attr(selector, "content-desc").is_some_and(|v| node.content_desc == v)
+            } else if selector.contains("contains(@content-desc,") {
+                extract_contains(selector, "@content-desc")
+                    .is_some_and(|v| node.content_desc.contains(&v))
             } else if selector.contains("@text=") {
                 extract_attr(selector, "text").is_some_and(|v| node.text == v)
+            } else if selector.contains("contains(@text,") {
+                extract_contains(selector, "@text").is_some_and(|v| node.text.contains(&v))
             } else {
                 false
             }
@@ -318,6 +323,8 @@ fn collect_matches(
                 node.text.contains(&t)
             } else if let Some(d) = extract_fn_arg(selector, "description(") {
                 node.content_desc == d
+            } else if let Some(d) = extract_fn_arg(selector, "descriptionContains(") {
+                node.content_desc.contains(&d)
             } else if let Some(r) = extract_fn_arg(selector, "resourceId(") {
                 node.resource_id == r
             } else {
@@ -363,6 +370,16 @@ fn collect_matches(
 
 fn extract_attr(xpath: &str, attr: &str) -> Option<String> {
     let needle = format!("@{attr}=");
+    let idx = xpath.find(&needle)?;
+    let rest = xpath[idx + needle.len()..].trim_start();
+    let quote = rest.chars().next()?;
+    let after = &rest[1..];
+    let end = after.find(quote)?;
+    Some(after[..end].to_string())
+}
+
+fn extract_contains(xpath: &str, attr_ref: &str) -> Option<String> {
+    let needle = format!("contains({attr_ref},");
     let idx = xpath.find(&needle)?;
     let rest = xpath[idx + needle.len()..].trim_start();
     let quote = rest.chars().next()?;

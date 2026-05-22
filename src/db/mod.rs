@@ -320,6 +320,7 @@ impl Database {
                     "platformName": "Android",
                     "appium:automationName": "UiAutomator2",
                     "appium:newCommandTimeout": 120,
+                    "appium:waitForIdleTimeout": 0,
                     "appium:autoGrantPermissions": true,
                     "appium:ensureWebviewsHavePages": true
                 }),
