@@ -1,0 +1,710 @@
+suite_name: Moneyku Repaired E2E Regression Suite
+description: Automated Android E2E test suite for Moneyku Flutter + Rust FFI app on MuMu Emulator after audit and repair of Moneyku_test.pdf
+app_package: app.moneyku.moneyku
+app_activity: .MainActivity
+test_cases:
+  - name: E2E-01-R Baseline Beranda dan Status Keamanan
+    description: Verifikasi baseline saldo tercatat, pengingat rapor, dan indikator streak pada cold start
+    priority: critical
+    tags:
+      - e2e-01
+      - smoke
+      - beranda
+    retry_count: 1
+    timeout_ms: 45000
+    steps:
+      - id: s1
+        name: Launch Moneyku
+        action:
+          type: launch_app
+      - id: s2
+        name: Wait for Beranda Saldo tercatat
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 12000
+      - id: s3
+        name: Assert Saldo tercatat equals Rp 35.354.500
+        action:
+          type: assert_text_equals
+          strategy: xpath
+          selector: '//*[@content-desc="Rp 35.354.500"]'
+          expected: Rp 35.354.500
+      - id: s4
+        name: Assert Streak badge 23 hari visible
+        action:
+          type: assert_visible
+          strategy: accessibility_id
+          selector: 23 hari
+      - id: s5
+        name: Assert Kekayaan Bersih Rp 90.675.000 visible
+        action:
+          type: assert_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Rp 90.675.000")]'
+      - id: s6
+        name: Take screenshot Beranda baseline
+        action:
+          type: take_screenshot
+          label: e2e01_r_beranda
+
+  - name: E2E-02-R Validasi Rp 0 Kalkulator 55rb dan Verifikasi XP Profil
+    description: Uji negatif nominal 0, ekspresi numpad 25000+15000x2, rekonsiliasi saldo, dan verifikasi +15 XP (1465 XP) pada Profil
+    priority: critical
+    tags:
+      - e2e-02
+      - e2e-12
+      - transactions
+    retry_count: 0
+    timeout_ms: 60000
+    steps:
+      - id: s1
+        name: Launch Moneyku
+        action:
+          type: launch_app
+      - id: s2
+        name: Wait Beranda ready
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Catat
+          timeout_ms: 12000
+      - id: s3
+        name: Open Catat sheet
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Catat
+      - id: s4
+        name: Wait Simpan button settled after sheet animation
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Simpan
+          timeout_ms: 6000
+      - id: s5
+        name: Sleep briefly for animation settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s6
+        name: Tap Simpan with Rp 0 negative guard
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Simpan
+      - id: s7
+        name: Verify Catat sheet remains open
+        action:
+          type: assert_visible
+          strategy: accessibility_id
+          selector: Catat transaksi
+      - id: s8
+        name: Open calculator operator row
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: ÷ ×
+      - id: s9
+        name: Tap 2
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "2"
+      - id: s10
+        name: Tap 5
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "5"
+      - id: s11
+        name: Tap 000
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "000"
+      - id: s12
+        name: Tap plus
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "+"
+      - id: s13
+        name: Tap 1
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "1"
+      - id: s14
+        name: Tap 5
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "5"
+      - id: s15
+        name: Tap 000
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "000"
+      - id: s16
+        name: Tap multiply
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "×"
+      - id: s17
+        name: Tap 2
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "2"
+      - id: s18
+        name: Verify preview = Rp 55.000
+        action:
+          type: assert_visible
+          strategy: accessibility_id
+          selector: "= Rp 55.000"
+      - id: s19
+        name: Enter description Makan malam
+        action:
+          type: type_text
+          strategy: xpath
+          selector: '//android.widget.EditText'
+          text: Makan malam
+          clear_first: false
+      - id: s20
+        name: Sleep briefly before Simpan
+        action:
+          type: sleep
+          ms: 400
+      - id: s21
+        name: Tap Simpan
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Simpan
+      - id: s22
+        name: Wait updated Beranda balance
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[@content-desc="Rp 35.299.500"]'
+          timeout_ms: 8000
+      - id: s23
+        name: Open Profil page for XP check
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: F
+      - id: s24
+        name: Assert XP increased to 1465 XP on Profil
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "1465 XP")]'
+          timeout_ms: 6000
+      - id: s25
+        name: Return to Beranda via top Back button
+        action:
+          type: tap_coordinates
+          x: 108
+          y: 160
+      - id: s26
+        name: Wait Beranda Saldo tercatat after back
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 6000
+
+  - name: E2E-03-R Rincian Saldo Tercatat Simulator Biaya dan Dompet Cepat
+    description: Memverifikasi daftar dompet disertakan/dikecualikan, simulasi BI-FAST, dan drawer Dompet Cepat
+    priority: high
+    tags:
+      - e2e-03
+      - wallets
+    retry_count: 0
+    timeout_ms: 45000
+    steps:
+      - id: s1
+        name: Launch Moneyku
+        action:
+          type: launch_app
+      - id: s2
+        name: Wait Rincian saldo tercatat link
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Rincian saldo tercatat
+          timeout_ms: 12000
+      - id: s3
+        name: Open Rincian saldo tercatat
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Rincian saldo tercatat
+      - id: s4
+        name: Wait bottom sheet slide animation settle
+        action:
+          type: sleep
+          ms: 700
+      - id: s5
+        name: Verify Dompet yang disertakan visible
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Dompet yang disertakan
+          timeout_ms: 5000
+      - id: s6
+        name: Expand Simulasi biaya transfer
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Simulasi biaya transfer
+      - id: s7
+        name: Wait simulator expansion
+        action:
+          type: sleep
+          ms: 400
+      - id: s8
+        name: Verify BI-FAST fee info visible
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "BI-FAST: Rp 2.500")]'
+          timeout_ms: 5000
+      - id: s9
+        name: Close Rincian sheet via Scrim
+        action:
+          type: tap_coordinates
+          x: 540
+          y: 96
+      - id: s10
+        name: Sleep briefly
+        action:
+          type: sleep
+          ms: 600
+      - id: s11
+        name: Open Dompet Cepat drawer
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: "5"
+      - id: s12
+        name: Sleep sheet settle
+        action:
+          type: sleep
+          ms: 600
+      - id: s13
+        name: Assert Dompet Cepat drawer open
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Dompet Cepat
+          timeout_ms: 5000
+      - id: s14
+        name: Close Dompet Cepat via Scrim
+        action:
+          type: tap_coordinates
+          x: 540
+          y: 96
+      - id: s15
+        name: Sleep scrim close settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s16
+        name: Confirm Beranda restored
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 5000
+
+  - name: E2E-04-09-R Navigasi Laporan 5 Tab dan Asisten Moku AI
+    description: Memverifikasi tab Laporan Ringkasan/Kategori/Anggaran serta respons prompt cepat Moku AI
+    priority: high
+    tags:
+      - e2e-04
+      - e2e-09
+      - reports
+      - ai
+    retry_count: 0
+    timeout_ms: 55000
+    steps:
+      - id: s1
+        name: Launch Moneyku
+        action:
+          type: launch_app
+      - id: s2
+        name: Wait Beranda ready
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 12000
+      - id: s3
+        name: Open Laporan tab
+        action:
+          type: tap_coordinates
+          x: 730
+          y: 1779
+      - id: s4
+        name: Sleep Laporan load settle
+        action:
+          type: sleep
+          ms: 600
+      - id: s5
+        name: Wait Laporan Arus bersih
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Arus bersih")]'
+          timeout_ms: 6000
+      - id: s6
+        name: Switch to Kategori tab
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Kategori
+      - id: s7
+        name: Verify Atur kategori button visible
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Atur kategori
+          timeout_ms: 5000
+      - id: s8
+        name: Switch to Anggaran tab
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Anggaran
+      - id: s9
+        name: Verify Aman dibelanjakan per hari
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Aman dibelanjakan per hari
+          timeout_ms: 5000
+      - id: s10
+        name: Open Jelajah to launch Moku AI
+        action:
+          type: tap_coordinates
+          x: 913
+          y: 1779
+      - id: s10b
+        name: Sleep Jelajah slide settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s11
+        name: Wait Moku AI tile in Jelajah
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Moku AI
+          timeout_ms: 5000
+      - id: s12
+        name: Tap Moku AI tile
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Moku AI
+      - id: s13
+        name: Wait Moku AI screen
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Obrolan Keuangan
+          timeout_ms: 6000
+      - id: s14
+        name: Sleep Moku AI settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s15
+        name: Tap quick prompt Bulan ini aku boros di mana
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Bulan ini aku boros di mana?
+      - id: s16
+        name: Assert AI response cites kategori Belanja
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Belanja")]'
+          timeout_ms: 6000
+      - id: s17
+        name: Return to Beranda via dock
+        action:
+          type: tap_coordinates
+          x: 160
+          y: 1779
+      - id: s18
+        name: Confirm Beranda ready
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 6000
+
+  - name: E2E-10-R Isolasi Data Multi-Workspace Personal Couple dan Bisnis
+    description: Memverifikasi pemisahan dompet dan saldo antar mode Personal, Couple, dan Bisnis
+    priority: critical
+    tags:
+      - e2e-10
+      - workspace
+      - isolation
+    retry_count: 0
+    timeout_ms: 60000
+    steps:
+      - id: s1
+        name: Launch Moneyku
+        action:
+          type: launch_app
+      - id: s2
+        name: Wait Beranda ready
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 12000
+      - id: s3
+        name: Open Jelajah sheet
+        action:
+          type: tap_coordinates
+          x: 913
+          y: 1779
+      - id: s4
+        name: Sleep Jelajah settle
+        action:
+          type: sleep
+          ms: 600
+      - id: s5
+        name: Wait Ganti workspace button
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Ganti
+          timeout_ms: 5000
+      - id: s6
+        name: Open workspace switcher
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Ganti
+      - id: s7
+        name: Sleep switcher settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s8
+        name: Wait switcher modal
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Keuangan pasangan")]'
+          timeout_ms: 5000
+      - id: s9
+        name: Switch to Couple mode
+        action:
+          type: tap
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Keuangan pasangan")]'
+      - id: s10
+        name: Assert Couple balance Rp 12.500.000
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[@content-desc="Rp 12.500.000"]'
+          timeout_ms: 6000
+      - id: s11
+        name: Open Jelajah from Couple
+        action:
+          type: tap_coordinates
+          x: 913
+          y: 1779
+      - id: s12
+        name: Sleep Couple Jelajah settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s13
+        name: Tap Ganti in Couple Jelajah
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Ganti
+      - id: s14
+        name: Sleep Bisnis switcher settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s15
+        name: Switch to Bisnis mode
+        action:
+          type: tap
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Studio Kreatif Nusantara")]'
+      - id: s16
+        name: Assert Bisnis balance Rp 85.000.000
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[@content-desc="Rp 85.000.000"]'
+          timeout_ms: 6000
+      - id: s17
+        name: Open Jelajah from Bisnis
+        action:
+          type: tap_coordinates
+          x: 913
+          y: 1779
+      - id: s18
+        name: Sleep Bisnis Jelajah settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s19
+        name: Tap Ganti in Bisnis Jelajah
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Ganti
+      - id: s20
+        name: Sleep Personal switcher settle
+        action:
+          type: sleep
+          ms: 500
+      - id: s21
+        name: Switch back to Personal mode
+        action:
+          type: tap
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Keuangan pribadi lengkap")]'
+      - id: s22
+        name: Assert Personal balance preserved
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[@content-desc="Rp 35.299.500"]'
+          timeout_ms: 6000
+
+  - name: E2E-11-R Teardown Pengaturan dan Reset Data Demo ke Baseline Bersih
+    description: Membuka Pengaturan, mengeksekusi Reset Data Demo sebagai teardown agar lingkungan tetap bersih
+    priority: medium
+    tags:
+      - e2e-11
+      - teardown
+    retry_count: 0
+    timeout_ms: 60000
+    steps:
+      - id: s1
+        name: Launch Moneyku
+        action:
+          type: launch_app
+      - id: s2
+        name: Wait Beranda ready
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Saldo tercatat
+          timeout_ms: 12000
+      - id: s3
+        name: Open Jelajah sheet
+        action:
+          type: tap_coordinates
+          x: 913
+          y: 1779
+      - id: s4
+        name: Sleep Jelajah settle
+        action:
+          type: sleep
+          ms: 600
+      - id: s5
+        name: Wait Pengaturan tile
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Pengaturan
+          timeout_ms: 5000
+      - id: s6
+        name: Open Pengaturan page
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Pengaturan
+      - id: s7
+        name: Wait Profil menu visible
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[contains(@content-desc, "Profil & data diri")]'
+          timeout_ms: 6000
+      - id: s8
+        name: Scroll down to Reset Data Demo
+        action:
+          type: swipe
+          direction: up
+          percent: 0.75
+          duration_ms: 450
+      - id: s9
+        name: Scroll further to Reset Data Demo
+        action:
+          type: swipe
+          direction: up
+          percent: 0.75
+          duration_ms: 450
+      - id: s9b
+        name: Scroll past floating dock for Reset Data Demo
+        action:
+          type: swipe
+          direction: up
+          percent: 0.70
+          duration_ms: 450
+      - id: s10
+        name: Wait Reset Data Demo button
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Reset Data Demo
+          timeout_ms: 5000
+      - id: s11
+        name: Tap Reset Data Demo
+        action:
+          type: tap
+          strategy: accessibility_id
+          selector: Reset Data Demo
+      - id: s12
+        name: Wait snackbar Reset Data Demo
+        action:
+          type: wait_for_visible
+          strategy: accessibility_id
+          selector: Database direset ke data demo
+          timeout_ms: 5000
+      - id: s13
+        name: Wait snackbar auto dismiss completely
+        action:
+          type: sleep
+          ms: 5200
+      - id: s14
+        name: Return to Beranda tab
+        action:
+          type: tap_coordinates
+          x: 166
+          y: 1779
+      - id: s15
+        name: Assert Saldo reset to Rp 35.354.500
+        action:
+          type: wait_for_visible
+          strategy: xpath
+          selector: '//*[@content-desc="Rp 35.354.500"]'
+          timeout_ms: 6000
+      - id: s16
+        name: Capture clean teardown screenshot
+        action:
+          type: take_screenshot
+          label: e2e11_r_clean_reset
