@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tara-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#111c3a" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="tara-ring" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="50%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <linearGradient id="tara-shield" x1="16" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.12" />
+    </linearGradient>
+    <linearGradient id="tara-stem" x1="20" y1="22" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#tara-bg)" stroke="url(#tara-ring)" stroke-width="2" />
+  <circle cx="32" cy="34" r="20" stroke="#38bdf8" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="3 3" />
+  <line x1="23.5" y1="18.5" x2="20" y2="12.5" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" />
+  <line x1="40.5" y1="18.5" x2="44" y2="12.5" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="20" cy="12.5" r="2" fill="#22d3ee" />
+  <circle cx="44" cy="12.5" r="2" fill="#818cf8" />
+  <path
+    d="M32 13.5 L48.5 19.8 V32.2 C48.5 41.8 41.4 48.7 32 52.2 C22.6 48.7 15.5 41.8 15.5 32.2 V19.8 Z"
+    fill="url(#tara-shield)"
+    stroke="url(#tara-ring)"
+    stroke-width="1.8"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M21.5 25.5 H42.5 M32 25.5 V43.5"
+    stroke="url(#tara-stem)"
+    stroke-width="4.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="44.5" cy="43.5" r="8" fill="#0f172a" stroke="#10b981" stroke-width="2" />
+  <path
+    d="M41.2 43.6 L43.4 45.8 L48 41.2"
+    stroke="#34d399"
+    stroke-width="2.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
